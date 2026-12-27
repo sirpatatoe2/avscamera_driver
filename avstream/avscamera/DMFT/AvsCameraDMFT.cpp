@@ -193,7 +193,7 @@ IFACEMETHODIMP CMultipinMft::InitializeTransform (
             ComPtr<IMFAttributes>   spInAttributes;
             ComPtr<CInPin>          spInPin;
 
-            DMFTCHECKHR_GOTO(m_spSourceTransform->GetOutputStreamAttributes(ulIndex, &spInAttributes),done);
+            DMFTCHECKHR_GOTO(m_spSourceTransform->GetOutputStreamAttributes(pcOutputStreams[ulIndex], &spInAttributes),done);
             spInPin = new (std::nothrow) CInPin(spInAttributes.Get(), pcOutputStreams[ulIndex], this);
             DMFTCHECKNULL_GOTO(spInPin.Get(), done, E_OUTOFMEMORY);
 
