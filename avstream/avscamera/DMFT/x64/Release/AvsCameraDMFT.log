@@ -1,0 +1,5 @@
+﻿  Building 'AvsCameraDMFT' with toolset 'WindowsApplicationForDrivers10.0' and the 'Universal' target platform.
+  dllmain.cpp
+     Creating library x64\Release\AvsCameraDMFT.lib and object x64\Release\AvsCameraDMFT.exp
+  AvsCameraDMFT.vcxproj -> C:\Users\Mats van Liempd\Downloads\Windows-driver-samples\avstream\avscamera\DMFT\x64\Release\AvsCameraDMFT.dll
+  Driver is 'Universal'.
