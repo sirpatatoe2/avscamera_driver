@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <ProjectOutputs>
+    <ProjectOutput>
+      <FullPath>C:\Users\Mats van Liempd\Downloads\Windows-driver-samples\avstream\avscamera\DMFT\x64\Release\AvsCameraDMFT.dll</FullPath>
+    </ProjectOutput>
+    <ProjectOutput>
+      <FullPath>C:\Users\Mats van Liempd\Downloads\Windows-driver-samples\avstream\avscamera\sys\x64\Release\AvsCamera.sys</FullPath>
+    </ProjectOutput>
+    <ProjectOutput>
+      <FullPath>C:\Users\Mats van Liempd\Downloads\Windows-driver-samples\avstream\avscamera\x64\Release\package</FullPath>
+    </ProjectOutput>
+  </ProjectOutputs>
+  <ContentFiles />
+  <SatelliteDlls />
+  <NonRecipeFileRefs />
+</Project>

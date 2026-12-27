@@ -1,0 +1,16 @@
+﻿  Building 'package' with toolset 'WindowsKernelModeDriver10.0' and the 'Desktop' target platform.
+  Building 'AvsCamera' with toolset 'WindowsKernelModeDriver10.0' and the 'Windows Driver' target platform.
+  ..........................
+  Signability test complete.
+  
+  Errors:
+  None
+  
+  Warnings:
+  None
+  
+  Catalog generation complete.
+  C:\Users\Mats van Liempd\Downloads\Windows-driver-samples\avstream\avscamera\x64\Release\package\avscamera.cat
+  Done Adding Additional Store
+  Successfully signed: C:\Users\Mats van Liempd\Downloads\Windows-driver-samples\avstream\avscamera\x64\Release\package\avscamera.cat
+  
