@@ -1,0 +1,1 @@
+C:\Users\Mats van Liempd\Downloads\Windows-driver-samples\avstream\avscamera\sys\x64\Release\AvsCamera.sys
