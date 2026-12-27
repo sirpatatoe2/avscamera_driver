@@ -130,7 +130,7 @@ IFACEMETHODIMP_(BOOL) CBasePin::IsMediaTypeSupported
         }
     }
 done:
-    return SUCCEEDED(hr) ? TRUE : FALSE;
+    return bFound;
 }
 
 IFACEMETHODIMP CBasePin::GetOutputAvailableType( 
