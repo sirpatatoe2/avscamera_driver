@@ -103,6 +103,12 @@ IFACEMETHODIMP CMultipinMft::QueryInterface(
     {
         *ppv = static_cast< IMFRealTimeClientEx* >( this );
     }
+#if defined(NTDDI_WIN10_VB) && (NTDDI_VERSION >= NTDDI_WIN10_VB)
+    else if (iid == __uuidof(IMFSampleAllocatorControl))
+    {
+        *ppv = static_cast<IMFSampleAllocatorControl*>(this);
+    }
+#endif
     else
     {
         hr = E_NOINTERFACE;
@@ -1130,6 +1136,57 @@ HRESULT CMultipinMft::GetConnectedInpin(_In_ ULONG ulOutpin, _Out_ ULONG &ulInPi
     }
     return hr;
 }
+
+#if defined(NTDDI_WIN10_VB) && (NTDDI_VERSION >= NTDDI_WIN10_VB)
+// The output pins forward samples received from their connected input pins.
+// They do not allocate new samples, so report the corresponding input stream.
+STDMETHODIMP CMultipinMft::SetDefaultAllocator(
+    _In_ DWORD dwOutputStreamID,
+    _In_ IUnknown* pAllocator)
+{
+    if (pAllocator == nullptr)
+    {
+        return E_INVALIDARG;
+    }
+
+    CAutoLock Lock(m_critSec);
+    ComPtr<COutPin> spOutPin = GetOutPin(dwOutputStreamID);
+    if (spOutPin == nullptr)
+    {
+        return MF_E_INVALIDSTREAMNUMBER;
+    }
+
+    // This pass-through transform does not allocate output samples.
+    return S_OK;
+}
+
+STDMETHODIMP CMultipinMft::GetAllocatorUsage(
+    _In_ DWORD dwOutputStreamID,
+    _Out_ DWORD* pdwInputStreamID,
+    _Out_ MFSampleAllocatorUsage* peUsage)
+{
+    if (pdwInputStreamID == nullptr || peUsage == nullptr)
+    {
+        return E_INVALIDARG;
+    }
+
+    CAutoLock Lock(m_critSec);
+    ComPtr<COutPin> spOutPin = GetOutPin(dwOutputStreamID);
+    if (spOutPin == nullptr)
+    {
+        return MF_E_INVALIDSTREAMNUMBER;
+    }
+
+    HRESULT hr = GetConnectedInpin(dwOutputStreamID, *pdwInputStreamID);
+    if (FAILED(hr))
+    {
+        return hr;
+    }
+
+    *peUsage = MFSampleAllocatorUsage_DoesNotAllocate;
+    return S_OK;
+}
+#endif
 
 //
 // The Below function changes media type on the pins exposed by device MFT
