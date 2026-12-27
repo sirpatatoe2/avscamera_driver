@@ -171,12 +171,19 @@ HKR,,CameraDeviceMFTCLSID,,%DMFT.CLSID%
 ;HKR,"{F2D45EB9-549C-46FE-9CC7-A8A673A06EB9},0\PINNAME_VIDEO_CAPTURE","Media0",0,"320,240,30000,1001,0,0,0,0,0"
 
 [AvsCamera.MFT.AddReg]
+; Windows 10 (before build 25300): legacy global COM registration.
+HKCR,CLSID\%DMFT.CLSID%,,,"AvsCamera DMFT Class"
+HKCR,CLSID\%DMFT.CLSID%\InprocServer32,,%REG_EXPAND_SZ%,"%13%\AvsCameraDMFT.dll"
+HKCR,CLSID\%DMFT.CLSID%\InprocServer32,ThreadingModel,,"Both"
+
+; Per-device COM registration retained for newer Windows builds.
 HKR,Classes\CLSID\%DMFT.CLSID%,,,"AvsCamera DMFT Class"
 HKR,Classes\CLSID\%DMFT.CLSID%\InprocServer32,,%REG_EXPAND_SZ%,"%13%\AvsCameraDMFT.dll"
 HKR,Classes\CLSID\%DMFT.CLSID%\InprocServer32,ThreadingModel,,"Both"
+
+; Windows 10 legacy global MFT enumeration registration.
 HKCR,MediaFoundation\Transforms\%DMFT.CLSID%,,,"AvsCamera DMFT Class"
 HKCR,MediaFoundation\Transforms\%DMFT.CLSID%,MFTFlags,%REG_DWORD%,0x00000002
-
 
 ;---------------------------------------------------------------
 ;                S e r v i c e s  
