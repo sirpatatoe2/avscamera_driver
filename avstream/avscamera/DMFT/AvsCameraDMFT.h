@@ -34,6 +34,9 @@ class CMultipinMft :
     , public CMediaEventGenerator
     , public IMFRealTimeClientEx
     , public IKsControl
+#if defined(NTDDI_WIN10_VB) && (NTDDI_VERSION >= NTDDI_WIN10_VB)
+    , public IMFSampleAllocatorControl
+#endif
     , public CDMFTModuleLifeTimeManager
 {
     friend class CPinCreationFactory;
@@ -141,6 +144,18 @@ public:
     IFACEMETHODIMP SetWorkQueueEx(
         _In_ DWORD dwWorkQueueId,
         _In_ LONG lWorkItemBasePriority );
+
+#if defined(NTDDI_WIN10_VB) && (NTDDI_VERSION >= NTDDI_WIN10_VB)
+    // This transform passes input samples through without allocating new samples.
+    IFACEMETHODIMP SetDefaultAllocator(
+        _In_ DWORD dwOutputStreamID,
+        _In_ IUnknown* pAllocator );
+
+    IFACEMETHODIMP GetAllocatorUsage(
+        _In_ DWORD dwOutputStreamID,
+        _Out_ DWORD* pdwInputStreamID,
+        _Out_ MFSampleAllocatorUsage* peUsage );
+#endif
 
     //
     // IMFShutdown
