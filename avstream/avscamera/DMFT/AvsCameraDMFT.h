@@ -151,8 +151,14 @@ public:
     IFACEMETHODIMP GetShutdownStatus(
         MFSHUTDOWN_STATUS *pStatus)
     {
-        UNREFERENCED_PARAMETER(pStatus);
-        return(m_eShutdownStatus);
+        if (pStatus == nullptr)
+        {
+            return E_POINTER;
+        }
+
+        *pStatus = static_cast<MFSHUTDOWN_STATUS>(
+            InterlockedCompareExchange(&m_eShutdownStatus, 0, 0));
+        return S_OK;
     };
 
     //
@@ -307,7 +313,7 @@ private:
     CCritSec                     m_critSec;                   // Control lock.. taken only durign state change operations   
     ComPtr <IUnknown>            m_spDeviceManagerUnk;        // D3D Manager set, when MFT_MESSAGE_SET_D3D_MANAGER is called through ProcessMessage
     ComPtr<IMFDeviceTransform>   m_spSourceTransform;         // The sources transform. This is the pipeline DevProxy
-    MFSHUTDOWN_STATUS            m_eShutdownStatus;
+    volatile LONG                m_eShutdownStatus;
     DWORD                        m_dwWorkQueueId;
     LONG                         m_lWorkQueuePriority;
     UINT32                       m_punValue;
