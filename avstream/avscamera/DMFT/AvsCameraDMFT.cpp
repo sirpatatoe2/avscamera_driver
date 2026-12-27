@@ -344,7 +344,7 @@ IFACEMETHODIMP  CMultipinMft::GetStreamIDs(
 {
     HRESULT hr = S_OK;
     CAutoLock   lock(m_critSec);
-    if ( ( dwInputIDArraySize < m_InputPinCount ) && ( dwOutputIDArraySize < m_OutputPinCount ) )
+    if ( ( dwInputIDArraySize < m_InputPinCount ) || ( dwOutputIDArraySize < m_OutputPinCount ) )
     {
         hr = MF_E_BUFFERTOOSMALL;
         goto done;
@@ -1306,7 +1306,12 @@ IFACEMETHODIMP CMultipinMft::Shutdown(
         // Deref on the connected outpins to break reference loop
         (VOID)pInPin->ShutdownPin();
     }
-    return ShutdownEventGenerator();
+    HRESULT hr = ShutdownEventGenerator();
+    if (SUCCEEDED(hr))
+    {
+        InterlockedExchange(&m_eShutdownStatus, MFSHUTDOWN_COMPLETED);
+    }
+    return hr;
 }
 
 //
