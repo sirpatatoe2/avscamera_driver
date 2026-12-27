@@ -75,9 +75,13 @@ IFACEMETHODIMP CMultipinMft::QueryInterface(
     _COM_Outptr_ void** ppv
     )
 {
+    if (ppv == nullptr)
+    {
+        return E_POINTER;
+    }
 
     HRESULT hr = S_OK;
-    *ppv = NULL;
+    *ppv = nullptr;
     
     if ((iid == __uuidof(IMFDeviceTransform)) || (iid == __uuidof(IUnknown)))
     {
@@ -184,7 +188,7 @@ IFACEMETHODIMP CMultipinMft::InitializeTransform (
             ComPtr<CInPin>          spInPin;
 
             DMFTCHECKHR_GOTO(m_spSourceTransform->GetOutputStreamAttributes(ulIndex, &spInAttributes),done);
-            spInPin = new (std::nothrow) CInPin(spInAttributes.Get(), ulIndex, this);
+            spInPin = new (std::nothrow) CInPin(spInAttributes.Get(), pcOutputStreams[ulIndex], this);
             DMFTCHECKNULL_GOTO(spInPin.Get(), done, E_OUTOFMEMORY);
 
             hr = ExceptionBoundary([&]()
@@ -215,13 +219,13 @@ IFACEMETHODIMP CMultipinMft::InitializeTransform (
 
 
                 spOutPin = new (std::nothrow) COutPin(
-                    ulIndex,
+                    ulOutPinIndex,
                     this,
                     spKscontrol.Get()); // Create the output pin
                 DMFTCHECKNULL_GOTO(spOutPin.Get(), done, E_OUTOFMEMORY);
 
                 DMFTCHECKHR_GOTO(spOutPin->SetGUID(MF_DEVICESTREAM_STREAM_CATEGORY, pinGuid), done); // Advertise the Stream category to the Pipeline
-                DMFTCHECKHR_GOTO(spOutPin->SetUINT32(MF_DEVICESTREAM_STREAM_ID, ulIndex), done);
+                DMFTCHECKHR_GOTO(spOutPin->SetUINT32(MF_DEVICESTREAM_STREAM_ID, ulOutPinIndex), done);
                 if (SUCCEEDED(spInPin->GetUINT32(MF_DEVICESTREAM_ATTRIBUTE_FRAMESOURCE_TYPES, &uiFrameSourceType)))
                 {
                     DMFTCHECKHR_GOTO(spOutPin->SetUINT32(MF_DEVICESTREAM_ATTRIBUTE_FRAMESOURCE_TYPES, uiFrameSourceType), done);
@@ -1322,6 +1326,7 @@ HRESULT CMultipinMft::CreateInstance(REFIID iid, void **ppMFT)
     HRESULT hr = S_OK;
     ComPtr<CMultipinMft> spMFT;
     DMFTCHECKNULL_GOTO(ppMFT, done, E_POINTER);
+    *ppMFT = nullptr;
     spMFT = new (std::nothrow) CMultipinMft();
     DMFTCHECKNULL_GOTO(spMFT.Get(), done, E_OUTOFMEMORY);
 
