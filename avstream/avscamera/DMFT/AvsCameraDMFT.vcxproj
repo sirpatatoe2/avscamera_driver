@@ -244,6 +244,8 @@
     <ClInclude Include="common.h" />
     <ClInclude Include="mftpeventgenerator.h" />
     <ClInclude Include="AvsCameraDMFT.h" />
+    <ClInclude Include="FrameBridge.h" />
+    <ClInclude Include="FrameConverter.h" />
     <ClInclude Include="stdafx.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
