@@ -10,8 +10,8 @@
 
 namespace ps3eye_bridge {
 
-constexpr wchar_t kMappingName[] = L"Local\\PS3EyeCaptureFramesV1";
-constexpr wchar_t kMutexName[] = L"Local\\PS3EyeCaptureFramesV1_Mutex";
+constexpr wchar_t kMappingName[] = L"Global\\PS3EyeCaptureFramesV1";
+constexpr wchar_t kMutexName[] = L"Global\\PS3EyeCaptureFramesV1_Mutex";
 constexpr DWORD kMagic = 0x42334550; // "PE3B"
 constexpr DWORD kVersion = 1;
 constexpr DWORD kFrameWidth = 640;
