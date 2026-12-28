@@ -3,6 +3,19 @@
 //
 
 #include "stdafx.h"
+#include "FrameConverter.h"
+
+static bool ContainsTextI(const WCHAR* value, const WCHAR* needle)
+{
+    if (!value || !needle || !*needle) return false;
+    const size_t needleLength = wcslen(needle);
+    for (const WCHAR* current = value; *current; ++current)
+    {
+        if (_wcsnicmp(current, needle, needleLength) == 0) return true;
+    }
+    return false;
+}
+
 #ifdef MF_WPP
 #include "AvsCameraDMFT.tmh"    //--REF_ANALYZER_DONT_REMOVE--
 #endif
@@ -27,7 +40,10 @@ CMultipinMft::CMultipinMft()
     m_spIkscontrol( nullptr ),
     m_spAttributes( nullptr ),
     m_outputPinMap(),
-    m_SymbolicLink( nullptr )
+    m_SymbolicLink( nullptr ),
+    m_FrameSlot( -1 ),
+    m_FrameReader(),
+    m_FrameScratch()
 
 {
     HRESULT hr = S_OK;
@@ -161,6 +177,14 @@ IFACEMETHODIMP CMultipinMft::InitializeTransform (
         m_SymbolicLink = new (std::nothrow) WCHAR[++uiSymLinkLen];
         DMFTCHECKNULL_GOTO(m_SymbolicLink, done, E_OUTOFMEMORY);
         DMFTCHECKHR_GOTO(pAttributes->GetString(MF_DEVSOURCE_ATTRIBUTE_SOURCE_TYPE_VIDCAP_SYMBOLIC_LINK, m_SymbolicLink, uiSymLinkLen, &uiSymLinkLen), done);
+    }
+    if (m_SymbolicLink)
+    {
+        // RFC is the rear camera (slot 0); FFC is the front camera (slot 1).
+        if (ContainsTextI(m_SymbolicLink, L"4ee16166-f358-4f10-8889-93107806b7a7"))
+            m_FrameSlot = 0;
+        else if (ContainsTextI(m_SymbolicLink, L"b27e3887-ad10-4a4e-bfb8-d6765add0e38"))
+            m_FrameSlot = 1;
     }
 
     DMFTCHECKHR_GOTO( spFilterUnk.As( &m_spSourceTransform ), done );
@@ -662,6 +686,17 @@ IFACEMETHODIMP  CMultipinMft::ProcessInput(
     if ( !IsStreaming() )
     {
         goto done;
+    }
+
+    // Replace the synthetic image when a fresh PS3 Eye frame is available.
+    if (pSample && m_FrameSlot >= 0 && m_spSourceTransform)
+    {
+        ComPtr<IMFMediaType> spSourceType;
+        if (SUCCEEDED(m_spSourceTransform->GetOutputCurrentType(dwInputStreamID, &spSourceType)) &&
+            m_FrameReader.CopyFrame(static_cast<DWORD>(m_FrameSlot), m_FrameScratch))
+        {
+            ps3eye_bridge::CopyFrameToSample(pSample, spSourceType.Get(), m_FrameScratch);
+        }
     }
 
     DMFTCHECKHR_GOTO(spInPin->SendSample( pSample ), done );
