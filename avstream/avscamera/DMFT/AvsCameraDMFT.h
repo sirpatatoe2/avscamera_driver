@@ -6,6 +6,7 @@
 #include "common.h"
 #include "mftpeventgenerator.h"
 #include "basepin.h"
+#include "FrameBridge.h"
 
 //
 // The Below GUID is needed to transfer photoconfirmation sample successfully in the pipeline
@@ -336,6 +337,9 @@ private:
     ComPtr<IMFAttributes>        m_spAttributes;
     map<int, int>                m_outputPinMap;                      // How output pins are connected to input pins i-><0..outpins>
     PWCHAR                       m_SymbolicLink;
+    LONG                         m_FrameSlot;
+    ps3eye_bridge::Reader        m_FrameReader;
+    std::vector<std::uint8_t>    m_FrameScratch;
 };
 
 
