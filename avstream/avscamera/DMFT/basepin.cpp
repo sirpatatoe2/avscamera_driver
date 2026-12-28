@@ -130,7 +130,7 @@ IFACEMETHODIMP_(BOOL) CBasePin::IsMediaTypeSupported
         }
     }
 done:
-    return SUCCEEDED(hr) ? TRUE : FALSE;
+    return bFound;
 }
 
 IFACEMETHODIMP CBasePin::GetOutputAvailableType( 
@@ -531,23 +531,31 @@ IFACEMETHODIMP COutPin::GetOutputStreamInfo(
     _Out_ MFT_OUTPUT_STREAM_INFO *pStreamInfo
     )
 {
-    HRESULT hr = S_OK;
-    IMFMediaType* pMediatype = nullptr;
-    getMediaType( &pMediatype );
+    if (pStreamInfo == nullptr)
+    {
+        return E_POINTER;
+    }
 
-    if (SUCCEEDED(hr) && !pMediatype) {
-        pMediatype->Release();
-        pStreamInfo->cbAlignment = 0;
-        pStreamInfo->cbSize = 0;
-        pStreamInfo->dwFlags = MFT_OUTPUT_STREAM_WHOLE_SAMPLES | MFT_OUTPUT_STREAM_SINGLE_SAMPLE_PER_BUFFER | MFT_OUTPUT_STREAM_FIXED_SAMPLE_SIZE;
-        pStreamInfo->dwFlags |= MFT_OUTPUT_STREAM_PROVIDES_SAMPLES;
-        //We provide our samples..
+    // The output stream must have a negotiated media type before it can
+    // report stream information.
+    ComPtr<IMFMediaType> spMediaType;
+    HRESULT hr = getMediaType(spMediaType.GetAddressOf());
+    if (FAILED(hr))
+    {
+        return hr;
     }
-    else {
-        hr = MF_E_TRANSFORM_TYPE_NOT_SET;
-    }
-    return hr;
+
+    pStreamInfo->cbAlignment = 0;
+    pStreamInfo->cbSize = 0;
+    pStreamInfo->dwFlags = MFT_OUTPUT_STREAM_WHOLE_SAMPLES |
+        MFT_OUTPUT_STREAM_SINGLE_SAMPLE_PER_BUFFER |
+        MFT_OUTPUT_STREAM_FIXED_SAMPLE_SIZE |
+        MFT_OUTPUT_STREAM_PROVIDES_SAMPLES;
+
+    // This transform provides its own output samples.
+    return S_OK;
 }
+
 
 
 /*++

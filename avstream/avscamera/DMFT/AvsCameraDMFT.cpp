@@ -75,9 +75,13 @@ IFACEMETHODIMP CMultipinMft::QueryInterface(
     _COM_Outptr_ void** ppv
     )
 {
+    if (ppv == nullptr)
+    {
+        return E_POINTER;
+    }
 
     HRESULT hr = S_OK;
-    *ppv = NULL;
+    *ppv = nullptr;
     
     if ((iid == __uuidof(IMFDeviceTransform)) || (iid == __uuidof(IUnknown)))
     {
@@ -99,6 +103,12 @@ IFACEMETHODIMP CMultipinMft::QueryInterface(
     {
         *ppv = static_cast< IMFRealTimeClientEx* >( this );
     }
+#if defined(NTDDI_WIN10_VB) && (NTDDI_VERSION >= NTDDI_WIN10_VB)
+    else if (iid == __uuidof(IMFSampleAllocatorControl))
+    {
+        *ppv = static_cast<IMFSampleAllocatorControl*>(this);
+    }
+#endif
     else
     {
         hr = E_NOINTERFACE;
@@ -183,8 +193,8 @@ IFACEMETHODIMP CMultipinMft::InitializeTransform (
             ComPtr<IMFAttributes>   spInAttributes;
             ComPtr<CInPin>          spInPin;
 
-            DMFTCHECKHR_GOTO(m_spSourceTransform->GetOutputStreamAttributes(ulIndex, &spInAttributes),done);
-            spInPin = new (std::nothrow) CInPin(spInAttributes.Get(), ulIndex, this);
+            DMFTCHECKHR_GOTO(m_spSourceTransform->GetOutputStreamAttributes(pcOutputStreams[ulIndex], &spInAttributes),done);
+            spInPin = new (std::nothrow) CInPin(spInAttributes.Get(), pcOutputStreams[ulIndex], this);
             DMFTCHECKNULL_GOTO(spInPin.Get(), done, E_OUTOFMEMORY);
 
             hr = ExceptionBoundary([&]()
@@ -215,13 +225,13 @@ IFACEMETHODIMP CMultipinMft::InitializeTransform (
 
 
                 spOutPin = new (std::nothrow) COutPin(
-                    ulIndex,
+                    ulOutPinIndex,
                     this,
                     spKscontrol.Get()); // Create the output pin
                 DMFTCHECKNULL_GOTO(spOutPin.Get(), done, E_OUTOFMEMORY);
 
                 DMFTCHECKHR_GOTO(spOutPin->SetGUID(MF_DEVICESTREAM_STREAM_CATEGORY, pinGuid), done); // Advertise the Stream category to the Pipeline
-                DMFTCHECKHR_GOTO(spOutPin->SetUINT32(MF_DEVICESTREAM_STREAM_ID, ulIndex), done);
+                DMFTCHECKHR_GOTO(spOutPin->SetUINT32(MF_DEVICESTREAM_STREAM_ID, ulOutPinIndex), done);
                 if (SUCCEEDED(spInPin->GetUINT32(MF_DEVICESTREAM_ATTRIBUTE_FRAMESOURCE_TYPES, &uiFrameSourceType)))
                 {
                     DMFTCHECKHR_GOTO(spOutPin->SetUINT32(MF_DEVICESTREAM_ATTRIBUTE_FRAMESOURCE_TYPES, uiFrameSourceType), done);
@@ -1127,6 +1137,57 @@ HRESULT CMultipinMft::GetConnectedInpin(_In_ ULONG ulOutpin, _Out_ ULONG &ulInPi
     return hr;
 }
 
+#if defined(NTDDI_WIN10_VB) && (NTDDI_VERSION >= NTDDI_WIN10_VB)
+// The output pins forward samples received from their connected input pins.
+// They do not allocate new samples, so report the corresponding input stream.
+STDMETHODIMP CMultipinMft::SetDefaultAllocator(
+    _In_ DWORD dwOutputStreamID,
+    _In_ IUnknown* pAllocator)
+{
+    if (pAllocator == nullptr)
+    {
+        return E_INVALIDARG;
+    }
+
+    CAutoLock Lock(m_critSec);
+    ComPtr<COutPin> spOutPin = GetOutPin(dwOutputStreamID);
+    if (spOutPin == nullptr)
+    {
+        return MF_E_INVALIDSTREAMNUMBER;
+    }
+
+    // This pass-through transform does not allocate output samples.
+    return S_OK;
+}
+
+STDMETHODIMP CMultipinMft::GetAllocatorUsage(
+    _In_ DWORD dwOutputStreamID,
+    _Out_ DWORD* pdwInputStreamID,
+    _Out_ MFSampleAllocatorUsage* peUsage)
+{
+    if (pdwInputStreamID == nullptr || peUsage == nullptr)
+    {
+        return E_INVALIDARG;
+    }
+
+    CAutoLock Lock(m_critSec);
+    ComPtr<COutPin> spOutPin = GetOutPin(dwOutputStreamID);
+    if (spOutPin == nullptr)
+    {
+        return MF_E_INVALIDSTREAMNUMBER;
+    }
+
+    HRESULT hr = GetConnectedInpin(dwOutputStreamID, *pdwInputStreamID);
+    if (FAILED(hr))
+    {
+        return hr;
+    }
+
+    *peUsage = MFSampleAllocatorUsage_DoesNotAllocate;
+    return S_OK;
+}
+#endif
+
 //
 // The Below function changes media type on the pins exposed by device MFT
 //
@@ -1306,7 +1367,12 @@ IFACEMETHODIMP CMultipinMft::Shutdown(
         // Deref on the connected outpins to break reference loop
         (VOID)pInPin->ShutdownPin();
     }
-    return ShutdownEventGenerator();
+    HRESULT hr = ShutdownEventGenerator();
+    if (SUCCEEDED(hr))
+    {
+        InterlockedExchange(&m_eShutdownStatus, MFSHUTDOWN_COMPLETED);
+    }
+    return hr;
 }
 
 //
@@ -1317,6 +1383,7 @@ HRESULT CMultipinMft::CreateInstance(REFIID iid, void **ppMFT)
     HRESULT hr = S_OK;
     ComPtr<CMultipinMft> spMFT;
     DMFTCHECKNULL_GOTO(ppMFT, done, E_POINTER);
+    *ppMFT = nullptr;
     spMFT = new (std::nothrow) CMultipinMft();
     DMFTCHECKNULL_GOTO(spMFT.Get(), done, E_OUTOFMEMORY);
 
