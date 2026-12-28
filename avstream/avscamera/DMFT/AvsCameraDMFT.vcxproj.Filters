@@ -50,6 +50,12 @@
     <ClInclude Include="AvsCameraDMFT.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="FrameBridge.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="FrameConverter.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="stdafx.h">
       <Filter>Header Files</Filter>
     </ClInclude>
