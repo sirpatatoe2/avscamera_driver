@@ -354,7 +354,7 @@ IFACEMETHODIMP  CMultipinMft::GetStreamIDs(
 {
     HRESULT hr = S_OK;
     CAutoLock   lock(m_critSec);
-    if ( ( dwInputIDArraySize < m_InputPinCount ) || ( dwOutputIDArraySize < m_OutputPinCount ) )
+    if ( ( dwInputIDArraySize < m_InputPinCount ) && ( dwOutputIDArraySize < m_OutputPinCount ) )
     {
         hr = MF_E_BUFFERTOOSMALL;
         goto done;
