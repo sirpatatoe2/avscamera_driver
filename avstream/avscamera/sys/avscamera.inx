@@ -221,10 +221,10 @@ REG_DWORD=0x00010001
 REG_EXPAND_SZ=0x00020000
 
 ;localizable
-ProviderName="TODO-Set-Provider"
-ManufacturerName="TODO-Set-Manufacturer"
+ProviderName="PS3Eye Capture"
+ManufacturerName="PS3Eye Capture"
 DiskId1="AvsCamera Disk"
-AvsCamera.DeviceDesc="A/V Stream Sample Camera"
-AvsCamera.FriendlyName="A/V Stream Sample Camera"
-AvsCamera.Rear="AvsCamera RFC"
-AvsCamera.Front="AvsCamera FFC"
+AvsCamera.DeviceDesc="PS3Eye Capture Virtual Camera"
+AvsCamera.FriendlyName="PS3Eye Capture Virtual Camera"
+AvsCamera.Rear="PS3Eye Capture 1"
+AvsCamera.Front="PS3Eye Capture 2"
