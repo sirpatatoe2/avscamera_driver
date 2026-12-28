@@ -16,6 +16,9 @@ static bool ContainsTextI(const WCHAR* value, const WCHAR* needle)
     return false;
 }
 
+// Throttle bridge diagnostics so a 60 FPS stream does not flood the trace.
+static volatile LONG g_FrameBridgeDiagnosticCount = 0;
+
 #ifdef MF_WPP
 #include "AvsCameraDMFT.tmh"    //--REF_ANALYZER_DONT_REMOVE--
 #endif
@@ -186,6 +189,10 @@ IFACEMETHODIMP CMultipinMft::InitializeTransform (
         else if (ContainsTextI(m_SymbolicLink, L"b27e3887-ad10-4a4e-bfb8-d6765add0e38"))
             m_FrameSlot = 1;
     }
+
+    DMFTRACE(DMFT_GENERAL, TRACE_LEVEL_INFORMATION,
+        "PS3 bridge initialized: symbolicLinkPresent=%u frameSlot=%ld",
+        m_SymbolicLink ? 1u : 0u, m_FrameSlot);
 
     DMFTCHECKHR_GOTO( spFilterUnk.As( &m_spSourceTransform ), done );
     
@@ -689,14 +696,49 @@ IFACEMETHODIMP  CMultipinMft::ProcessInput(
     }
 
     // Replace the synthetic image when a fresh PS3 Eye frame is available.
+    const LONG bridgeDiagnosticCount = InterlockedIncrement(&g_FrameBridgeDiagnosticCount);
+    const bool traceBridgeResult =
+        bridgeDiagnosticCount <= 5 || (bridgeDiagnosticCount % 120) == 0;
+    HRESULT bridgeTypeHr = E_UNEXPECTED;
+    HRESULT bridgeConvertHr = S_FALSE;
+    BOOL bridgeFrameCopied = FALSE;
+
     if (pSample && m_FrameSlot >= 0 && m_spSourceTransform)
     {
         ComPtr<IMFMediaType> spSourceType;
-        if (SUCCEEDED(m_spSourceTransform->GetOutputCurrentType(dwInputStreamID, &spSourceType)) &&
-            m_FrameReader.CopyFrame(static_cast<DWORD>(m_FrameSlot), m_FrameScratch))
+        bridgeTypeHr = m_spSourceTransform->GetOutputCurrentType(
+            dwInputStreamID, &spSourceType);
+
+        if (SUCCEEDED(bridgeTypeHr))
         {
-            ps3eye_bridge::CopyFrameToSample(pSample, spSourceType.Get(), m_FrameScratch);
+            bridgeFrameCopied = m_FrameReader.CopyFrame(
+                static_cast<DWORD>(m_FrameSlot), m_FrameScratch) ? TRUE : FALSE;
+
+            if (bridgeFrameCopied)
+            {
+                bridgeConvertHr = ps3eye_bridge::CopyFrameToSample(
+                    pSample, spSourceType.Get(), m_FrameScratch);
+            }
         }
+    }
+    else if (m_FrameSlot < 0)
+    {
+        bridgeTypeHr = MF_E_NOT_INITIALIZED;
+    }
+    else if (!m_spSourceTransform)
+    {
+        bridgeTypeHr = E_POINTER;
+    }
+
+    if (traceBridgeResult)
+    {
+        DMFTRACE(DMFT_GENERAL, TRACE_LEVEL_INFORMATION,
+            "PS3 bridge ProcessInput: count=%ld inputStream=%lu slot=%ld "
+            "samplePresent=%u sourceTypeHr=%!HRESULT! frameCopied=%u "
+            "convertHr=%!HRESULT! scratchBytes=%Iu",
+            bridgeDiagnosticCount, dwInputStreamID, m_FrameSlot,
+            pSample ? 1u : 0u, bridgeTypeHr, bridgeFrameCopied,
+            bridgeConvertHr, m_FrameScratch.size());
     }
 
     DMFTCHECKHR_GOTO(spInPin->SendSample( pSample ), done );
