@@ -109,7 +109,7 @@ private:
         }
 
         if (!mutex_) {
-            mutex_ = OpenMutexW(SYNCHRONIZE, FALSE, kMutexName);
+            mutex_ = OpenMutexW(SYNCHRONIZE | MUTEX_MODIFY_STATE, FALSE, kMutexName);
             if (!mutex_) {
                 CloseHandle(mapping_);
                 mapping_ = nullptr;
